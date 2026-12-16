@@ -21,15 +21,32 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Give Gradle permission
-        run: chmod +x gradlew
+      - name: Extract SignSpeak AI project
+        run: |
+          unzip -q SignSpeakAI_ISL_Alphabet_Project.zip -d project
+          echo "Extracted project files:"
+          find project -maxdepth 4 -type f | head -100
+
+      - name: Find Gradle wrapper
+        run: |
+          WRAPPER=$(find project -type f -name gradlew -print -quit)
+          if [ -z "$WRAPPER" ]; then
+            echo "ERROR: gradlew was not found in the ZIP."
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$WRAPPER")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          chmod +x "$WRAPPER"
 
       - name: Build SignSpeak AI APK
-        run: ./gradlew :app:assembleDebug
+        run: |
+          cd "$PROJECT_DIR"
+          ./gradlew :app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: SignSpeakAI-ISL-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: project/**/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
